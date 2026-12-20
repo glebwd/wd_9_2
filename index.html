@@ -567,28 +567,28 @@ section[id],footer[id]{scroll-margin-top:3.6rem}
       <form id="fb-form" action="https://getform.io/f/lfyvj4vt182" method="POST" novalidate>
         <div class="fld">
           <label for="fb-name">Имя</label>
-          <input type="text" id="fb-name" name="name" autocomplete="name" maxlength="80" required placeholder="Как к вам обращаться" aria-describedby="fb-name-e">
+          <input type="text" id="fb-name" name="fi-sender-fullName" autocomplete="name" maxlength="80" required placeholder="Как к вам обращаться" aria-describedby="fb-name-e">
           <p class="err" id="fb-name-e" aria-live="polite"></p>
         </div>
         <div class="fld">
           <label for="fb-email">Почта <span class="opt">(необязательно)</span></label>
-          <input type="email" id="fb-email" name="email" autocomplete="email" maxlength="120" placeholder="name@example.com" aria-describedby="fb-email-e">
+          <input type="email" id="fb-email" name="fi-sender-email" autocomplete="email" maxlength="120" placeholder="name@example.com" aria-describedby="fb-email-e">
           <p class="err" id="fb-email-e" aria-live="polite"></p>
         </div>
         <fieldset class="fld">
           <legend>Оценка сайта</legend>
           <div class="stars" role="radiogroup" aria-label="Оценка от 1 до 5">
-            <input type="radio" name="rating" id="r5" value="5" required><label for="r5">5</label>
-            <input type="radio" name="rating" id="r4" value="4"><label for="r4">4</label>
-            <input type="radio" name="rating" id="r3" value="3"><label for="r3">3</label>
-            <input type="radio" name="rating" id="r2" value="2"><label for="r2">2</label>
-            <input type="radio" name="rating" id="r1" value="1"><label for="r1">1</label>
+            <input type="radio" name="fi-rating-rating" id="r5" value="5" required><label for="r5">5</label>
+            <input type="radio" name="fi-rating-rating" id="r4" value="4"><label for="r4">4</label>
+            <input type="radio" name="fi-rating-rating" id="r3" value="3"><label for="r3">3</label>
+            <input type="radio" name="fi-rating-rating" id="r2" value="2"><label for="r2">2</label>
+            <input type="radio" name="fi-rating-rating" id="r1" value="1"><label for="r1">1</label>
           </div>
           <p class="err" id="fb-rating-e" aria-live="polite"></p>
         </fieldset>
         <div class="fld">
           <label for="fb-msg">Отзыв</label>
-          <textarea id="fb-msg" name="message" maxlength="1500" required placeholder="Что понравилось, что можно улучшить" aria-describedby="fb-msg-e"></textarea>
+          <textarea id="fb-msg" name="fi-text-message" maxlength="1500" required placeholder="Что понравилось, что можно улучшить" aria-describedby="fb-msg-e"></textarea>
           <p class="err" id="fb-msg-e" aria-live="polite"></p>
         </div>
         <div class="hp" aria-hidden="true"><label>Не заполняйте<input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
@@ -1002,13 +1002,13 @@ section[id],footer[id]{scroll-margin-top:3.6rem}
     function err(id, msg, field){ $('#'+id).textContent = msg; if(field){ if(msg) field.setAttribute('aria-invalid','true'); else field.removeAttribute('aria-invalid'); } }
     function show(kind, text){ status.hidden = false; status.className = 'fb-status ' + kind; status.textContent = text; }
     function validate(){
-      var n = form.elements.name, e = form.elements.email, m = form.elements.message, ok = true, first = null;
+      var n = $('#fb-name'), e = $('#fb-email'), m = $('#fb-msg'), ok = true, first = null;
       err('fb-name-e', n.value.trim().length < 2 ? 'Введите имя' : '', n);
       err('fb-email-e', e.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.value) ? 'Проверьте адрес почты' : '', e);
-      err('fb-rating-e', !form.querySelector('[name=rating]:checked') ? 'Выберите оценку' : '');
+      err('fb-rating-e', !form.querySelector('[name=fi-rating-rating]:checked') ? 'Выберите оценку' : '');
       err('fb-msg-e', m.value.trim().length < 5 ? 'Напишите хотя бы пару слов' : '', m);
-      [n,e,form.querySelector('[name=rating]'),m].forEach(function(f){
-        var bad = f.getAttribute('aria-invalid') === 'true' || (f.name === 'rating' && $('#fb-rating-e').textContent);
+      [n,e,form.querySelector('[name=fi-rating-rating]'),m].forEach(function(f){
+        var bad = f.getAttribute('aria-invalid') === 'true' || (f.name === 'fi-rating-rating' && $('#fb-rating-e').textContent);
         if(bad){ ok = false; if(!first) first = f; }
       });
       if(first) first.focus();
@@ -1022,8 +1022,8 @@ section[id],footer[id]{scroll-margin-top:3.6rem}
       var ENDPOINT = form.getAttribute('action');
       if(/YOUR_FORM_ID/.test(ENDPOINT)){ show('bad', 'Форма не настроена: подставьте свой ID из getform.io в атрибут action.'); return; }
       btn.disabled = true; label.textContent = 'Отправляем…';
-      var payload = { name:form.elements.name.value.trim(), email:form.elements.email.value.trim(), rating:form.querySelector('[name=rating]:checked').value, message:form.elements.message.value.trim() };
-      fetch(ENDPOINT, { method:'POST', body:JSON.stringify(payload), headers:{'Content-Type':'application/json', Accept:'application/json'} })
+      var payload = new FormData(form); if(!$('#fb-email').value.trim()) payload.delete('fi-sender-email');
+      fetch(ENDPOINT, { method:'POST', body:payload, headers:{Accept:'application/json'} })
         .then(function(r){ if(!r.ok) return r.text().then(function(t){ console.error('getform', r.status, t); throw new Error(r.status); }); return r; })
         .then(function(){ form.reset(); show('ok', 'Спасибо! Отзыв отправлен.'); })
         .catch(function(){ show('bad', 'Не удалось отправить. Проверьте соединение и попробуйте ещё раз.'); })
