@@ -1022,8 +1022,9 @@ section[id],footer[id]{scroll-margin-top:3.6rem}
       var ENDPOINT = form.getAttribute('action');
       if(/YOUR_FORM_ID/.test(ENDPOINT)){ show('bad', 'Форма не настроена: подставьте свой ID из getform.io в атрибут action.'); return; }
       btn.disabled = true; label.textContent = 'Отправляем…';
-      fetch(ENDPOINT, { method:'POST', body:new FormData(form), headers:{Accept:'application/json'} })
-        .then(function(r){ if(!r.ok) throw new Error(r.status); return r; })
+      var payload = { name:form.elements.name.value.trim(), email:form.elements.email.value.trim(), rating:form.querySelector('[name=rating]:checked').value, message:form.elements.message.value.trim() };
+      fetch(ENDPOINT, { method:'POST', body:JSON.stringify(payload), headers:{'Content-Type':'application/json', Accept:'application/json'} })
+        .then(function(r){ if(!r.ok) return r.text().then(function(t){ console.error('getform', r.status, t); throw new Error(r.status); }); return r; })
         .then(function(){ form.reset(); show('ok', 'Спасибо! Отзыв отправлен.'); })
         .catch(function(){ show('bad', 'Не удалось отправить. Проверьте соединение и попробуйте ещё раз.'); })
         .then(function(){ btn.disabled = false; label.textContent = 'Отправить отзыв'; });
